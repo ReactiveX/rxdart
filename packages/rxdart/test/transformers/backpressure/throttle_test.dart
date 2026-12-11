@@ -97,6 +97,30 @@ void main() {
     expect(values, [1, 4, 7, 10]);
   });
 
+  test('Rx.throttle.leading.trailing.singleEvent', () async {
+    // When leading and trailing are both true and only a single event is
+    // emitted within a window, the leading edge already emits that event, so
+    // the trailing edge must not re-emit it. See issue #817.
+    final controller = StreamController<int>();
+    final emitted = <int>[];
+
+    final subscription = controller.stream
+        .throttleTime(const Duration(milliseconds: 100),
+            leading: true, trailing: true)
+        .listen(emitted.add);
+
+    controller.add(1);
+
+    // Wait long enough for the throttle window to close while the source
+    // stream is still open.
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+
+    expect(emitted, <int>[1]);
+
+    await subscription.cancel();
+    await controller.close();
+  });
+
   test('Rx.throttle.reusable', () async {
     final transformer = ThrottleStreamTransformer<int>(
         (_) => Stream<void>.periodic(const Duration(milliseconds: 250)));
