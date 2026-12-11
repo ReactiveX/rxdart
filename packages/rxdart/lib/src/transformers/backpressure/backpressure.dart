@@ -211,7 +211,17 @@ class _BackpressureStreamSink<S, T> extends ForwardingSink<S, T> {
 
     if (_hasData && (queue.isNotEmpty || !_ignoreEmptyWindows)) {
       if (_onWindowEnd != null) {
-        sink.add(_onWindowEnd!(unmodifiableQueue));
+        // When the window start already emitted the event that opened the
+        // window (e.g. throttle with both leading and trailing enabled), the
+        // trailing edge must only emit if a newer event arrived during the
+        // window. Otherwise the single event would be emitted twice.
+        // This mirrors the guard used when the source closes (see above).
+        final leadingAlreadyEmitted =
+            _strategy == WindowStrategy.eventAfterLastWindow &&
+                _onWindowStart != null;
+        if (!leadingAlreadyEmitted || queue.length > 1) {
+          sink.add(_onWindowEnd!(unmodifiableQueue));
+        }
       }
 
       // prepare the buffer for the next window.
