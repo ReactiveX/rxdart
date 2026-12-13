@@ -19,9 +19,6 @@ doc
 coverage*
 lcov.info
 
-# https://melos.invertase.dev/~melos-latest/getting-started#configure-the-workspace
-pubspec_overrides.yaml
-
 # Miscellaneous
 *.class
 *.log

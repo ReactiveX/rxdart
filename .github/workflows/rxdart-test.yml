@@ -18,11 +18,9 @@ jobs:
 
     strategy:
       matrix:
-        # Minimum Flutter 3.0.0 (Dart 2.17.0) — required for pubspec_overrides.yaml support,
-        # which melos bootstrap uses to link local packages (e.g. rxdart_flutter → local rxdart).
-        # Older Flutter/Dart versions silently ignore pubspec_overrides.yaml and resolve
-        # from pub.dev, causing failures when local packages have unpublished APIs.
-        flutter: [ beta, stable, 3.0.0 ]
+        # Minimum Flutter 3.35.0 (Dart 3.9.0) — required by the pub workspace root
+        # (Melos 8), which links local packages (e.g. rxdart_flutter → local rxdart).
+        flutter: [ beta, stable, 3.35.0 ]
 
     steps:
       - uses: actions/checkout@v4
@@ -40,7 +38,7 @@ jobs:
           flutter-version: ${{ matrix.flutter }}
 
       - name: Install melos
-        run: dart pub global activate melos
+        run: dart pub global activate melos ^8.11.0
 
       - name: Print Dart SDK version
         run: dart --version
@@ -49,9 +47,7 @@ jobs:
         run: flutter --version
 
       - name: Install dependencies
-        # --no-private skips packages with `publish_to: none` (examples),
-        # which may require a higher SDK than the current matrix entry.
-        run: melos bootstrap --no-private
+        run: melos bootstrap
 
       - name: Analyze
         if: ${{ matrix.flutter == 'stable' }}

@@ -27,7 +27,7 @@ jobs:
           channel: 'stable'
 
       - name: Install melos
-        run: dart pub global activate melos
+        run: dart pub global activate melos ^8.11.0
 
       - name: Melos Boostrap
         run: melos bootstrap

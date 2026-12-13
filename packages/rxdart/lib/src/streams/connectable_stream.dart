@@ -207,7 +207,7 @@ class ReplayConnectableStream<T>
 
 /// A special [StreamSubscription] that not only cancels the connection to
 /// the source [Stream], but also closes down a subject that drives the Stream.
-class ConnectableStreamSubscription<T> extends StreamSubscription<T> {
+class ConnectableStreamSubscription<T> implements StreamSubscription<T> {
   final StreamSubscription<T> _source;
   final Subject<T> _subject;
 
