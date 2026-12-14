@@ -26,11 +26,10 @@ jobs:
         with:
           channel: 'stable'
 
-      - name: Install melos
-        run: dart pub global activate melos ^8.11.0
-
-      - name: Melos Boostrap
-        run: melos bootstrap
+      - name: Install melos and bootstrap
+        uses: bluefireteam/melos-action@v3
+        with:
+          melos-version: '^8.11.0'
 
       - name: Print Dart SDK version
         run: dart --version
