@@ -18,9 +18,10 @@ jobs:
 
     strategy:
       matrix:
-        # Minimum Flutter 3.35.0 (Dart 3.9.0) — required by the pub workspace root
-        # (Melos 8), which links local packages (e.g. rxdart_flutter → local rxdart).
-        flutter: [ beta, stable, 3.35.0 ]
+        # Minimum Flutter 3.47.0 (Dart 3.13.0) — the pub workspace resolves all
+        # members together, and the github_search example depends on material_ui,
+        # which requires Flutter 3.47.0.
+        flutter: [ beta, stable, 3.47.0 ]
 
     steps:
       - uses: actions/checkout@v4
