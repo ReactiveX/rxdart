@@ -30,7 +30,7 @@ melos:
       run: melos exec --no-private -- dart pub get
     test-rxdart:
       run: |
-        cd \$MELOS_ROOT_PATH/packages/rxdart
+        cd $MELOS_ROOT_PATH/packages/rxdart
         dart pub run test test/rxdart_test.dart --chain-stack-traces
         dart --disable-service-auth-codes --enable-vm-service=8111 --pause-isolates-on-exit --enable-asserts test/rxdart_test.dart &
         nohup dart pub global run coverage:collect_coverage --port=8111 --out=coverage.json --wait-paused --resume-isolates
@@ -40,5 +40,5 @@ melos:
       description: Build all generated files for Dart & Flutter packages in this project.
     test-rxdart-flutter:
       run: |
-        cd \$MELOS_ROOT_PATH/packages/rxdart_flutter
+        cd $MELOS_ROOT_PATH/packages/rxdart_flutter
         flutter test --no-pub
