@@ -2,7 +2,9 @@ name: rxdart_web_example
 publish_to: none
 
 environment:
-  sdk: '>=3.0.0 <4.0.0'
+  sdk: '>=3.6.0 <4.0.0'
+
+resolution: workspace
 
 dependencies:
   collection: ^1.18.0
@@ -10,6 +12,6 @@ dependencies:
     path: ../../packages/rxdart
 
 dev_dependencies:
-  lints: ^4.0.0
+  lints: ^6.0.0
   build_runner: ^2.4.9
   build_web_compilers: ^4.0.10

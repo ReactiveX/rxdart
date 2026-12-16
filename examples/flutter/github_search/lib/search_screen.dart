@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:rxdart_flutter/rxdart_flutter.dart';
 
 import 'api/github_api.dart';

@@ -143,7 +143,7 @@ class _BackpressureStreamSink<S, T> extends ForwardingSink<S, T> {
   }
 
   void maybeCloseWindow(EventSink<T> sink) {
-    if (_closeWindowWhen != null && _closeWindowWhen!(unmodifiableQueue)) {
+    if (_closeWindowWhen != null && _closeWindowWhen(unmodifiableQueue)) {
       resolveWindowEnd(sink);
     }
   }
@@ -176,7 +176,7 @@ class _BackpressureStreamSink<S, T> extends ForwardingSink<S, T> {
 
   void resolveWindowStart(S event, EventSink<T> sink) {
     if (_onWindowStart != null) {
-      sink.add(_onWindowStart!(event));
+      sink.add(_onWindowStart(event));
     }
   }
 
@@ -187,7 +187,7 @@ class _BackpressureStreamSink<S, T> extends ForwardingSink<S, T> {
           _hasData &&
           queue.length > 1 &&
           _onWindowEnd != null) {
-        sink.add(_onWindowEnd!(unmodifiableQueue));
+        sink.add(_onWindowEnd(unmodifiableQueue));
       }
 
       queue.clear();
@@ -211,7 +211,7 @@ class _BackpressureStreamSink<S, T> extends ForwardingSink<S, T> {
 
     if (_hasData && (queue.isNotEmpty || !_ignoreEmptyWindows)) {
       if (_onWindowEnd != null) {
-        sink.add(_onWindowEnd!(unmodifiableQueue));
+        sink.add(_onWindowEnd(unmodifiableQueue));
       }
 
       // prepare the buffer for the next window.
