@@ -28,8 +28,6 @@ jobs:
 
       - name: Install melos and bootstrap
         uses: bluefireteam/melos-action@v3
-        with:
-          melos-version: '^8.11.0'
 
       - name: Print Dart SDK version
         run: dart --version
