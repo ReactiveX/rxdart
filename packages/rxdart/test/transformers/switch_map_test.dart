@@ -338,6 +338,67 @@ void main() {
       );
     },
   );
+
+  group('Rx.switchMap with a broadcast source paused across a switch', () {
+    Future<List<String>> pauseAcrossSwitch(
+      Stream<int> source,
+      void Function(int) add,
+    ) async {
+      final received = <String>[];
+      final subscription = source
+          .switchMap((i) => Stream.value('inner $i'))
+          .listen(received.add);
+
+      add(1);
+      await pumpEventQueue();
+      subscription.pause();
+      add(2);
+      await pumpEventQueue();
+      subscription.resume();
+      await pumpEventQueue();
+
+      await subscription.cancel();
+      return received;
+    }
+
+    test('broadcast controller source resumes the new inner stream', () async {
+      final outer = StreamController<int>.broadcast();
+      expect(
+        await pauseAcrossSwitch(outer.stream, outer.add),
+        ['inner 1', 'inner 2'],
+      );
+      await outer.close();
+    });
+
+    test('PublishSubject source resumes the new inner stream', () async {
+      final outer = PublishSubject<int>();
+      expect(
+        await pauseAcrossSwitch(outer.stream, outer.add),
+        ['inner 1', 'inner 2'],
+      );
+      await outer.close();
+    });
+
+    test('output closes after the broadcast source closes', () async {
+      final outer = StreamController<int>.broadcast();
+      var done = false;
+      final subscription = outer.stream
+          .switchMap((i) => Stream.value('inner $i'))
+          .listen(null, onDone: () => done = true);
+
+      outer.add(1);
+      await pumpEventQueue();
+      subscription.pause();
+      outer.add(2);
+      await pumpEventQueue();
+      subscription.resume();
+      await outer.close();
+      await pumpEventQueue();
+
+      expect(done, isTrue);
+      await subscription.cancel();
+    });
+  });
 }
 
 class OnSubscriptionTriggerableStream<T> extends Stream<T> {
