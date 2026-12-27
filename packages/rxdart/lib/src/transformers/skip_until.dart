@@ -35,10 +35,10 @@ class _SkipUntilStreamSink<S, T> extends ForwardingSink<S, S> {
       .listen(null, onError: sink.addError, onDone: () => _canAdd = true);
 
   @override
-  void onPause() => _otherSubscription?.pause();
+  void pauseInputs() => _otherSubscription?.pause();
 
   @override
-  void onResume() => _otherSubscription?.resume();
+  void resumeInputs() => _otherSubscription?.resume();
 }
 
 /// Starts emitting events only after the given stream emits an event.

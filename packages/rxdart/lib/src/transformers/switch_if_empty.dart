@@ -42,10 +42,10 @@ class _SwitchIfEmptyStreamSink<S> extends ForwardingSink<S, S> {
   void onListen() {}
 
   @override
-  void onPause() => _fallbackSubscription?.pause();
+  void pauseInputs() => _fallbackSubscription?.pause();
 
   @override
-  void onResume() => _fallbackSubscription?.resume();
+  void resumeInputs() => _fallbackSubscription?.resume();
 }
 
 /// When the original stream emits no items, this operator subscribes to

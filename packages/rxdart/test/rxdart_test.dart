@@ -88,6 +88,7 @@ import 'transformers/where_type_test.dart' as where_type_test;
 import 'transformers/with_latest_from_test.dart' as with_latest_from_test;
 import 'transformers/zip_with_test.dart' as zip_with_test;
 import 'utils/composite_subscription_test.dart' as composite_subscription_test;
+import 'utils/forwarding_stream_test.dart' as forwarding_stream_test;
 import 'utils/notification_test.dart' as notification_test;
 
 void main() {
@@ -183,5 +184,6 @@ void main() {
 
   // Utilities
   composite_subscription_test.main();
+  forwarding_stream_test.main();
   notification_test.main();
 }

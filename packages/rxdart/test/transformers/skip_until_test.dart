@@ -111,6 +111,33 @@ void main() {
     subscription.resume();
   });
 
+  test('Rx.skipUntil opens the broadcast gate while a listener is paused',
+      () async {
+    final source = StreamController<int>.broadcast(sync: true);
+    final notifier = StreamController<void>.broadcast(sync: true);
+    final output = source.stream.skipUntil(notifier.stream);
+    final receivedA = <int>[], receivedB = <int>[];
+    final a = output.listen(receivedA.add);
+    final b = output.listen(receivedB.add);
+    addTearDown(a.cancel);
+    addTearDown(b.cancel);
+
+    a.pause();
+    source.add(1);
+    notifier.add(null);
+    await pumpEventQueue();
+    source.add(2);
+    expect(receivedB, [2]);
+    expect(receivedA, isEmpty);
+
+    a.resume();
+    await pumpEventQueue();
+    expect(receivedA, [2]);
+
+    await source.close();
+    await notifier.close();
+  });
+
   test('Rx.skipUntil accidental broadcast', () async {
     final controller = StreamController<int>();
 

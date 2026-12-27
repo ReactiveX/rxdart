@@ -85,13 +85,13 @@ class _DelayWhenStreamSink<T> extends ForwardingSink<T, T> {
   }
 
   @override
-  void onPause() {
+  void pauseInputs() {
     delaySubscription?.pause();
     subscriptions.pauseAll();
   }
 
   @override
-  void onResume() {
+  void resumeInputs() {
     delaySubscription?.resume();
     subscriptions.resumeAll();
   }

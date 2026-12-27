@@ -8,6 +8,7 @@ class _SwitchMapStreamSink<S, T> extends ForwardingSink<S, T> {
   StreamSubscription<T>? _mapperSubscription;
   bool _inputClosed = false;
   bool _isCancelled = false;
+  bool _shouldPauseInner = false;
 
   _SwitchMapStreamSink(this._mapper);
 
@@ -29,7 +30,7 @@ class _SwitchMapStreamSink<S, T> extends ForwardingSink<S, T> {
     }
 
     _mapperSubscription = null;
-    pauseSubscription();
+    upstream.pause();
     mapperSubscription.cancel().onError<Object>((e, s) {
       if (!_isCancelled) {
         sink.addError(e, s);
@@ -42,7 +43,7 @@ class _SwitchMapStreamSink<S, T> extends ForwardingSink<S, T> {
       return;
     }
 
-    resumeSubscription();
+    upstream.resume();
     listenToInner(mappedStream);
   }
 
@@ -62,10 +63,9 @@ class _SwitchMapStreamSink<S, T> extends ForwardingSink<S, T> {
     );
 
     // https://github.com/dart-lang/stream_transform/blob/9743578b0119de6a8badd30bb16ef15d79bd3b15/lib/src/switch.dart#L71-L74
-    // If a pause happens during an _mapperSubscription.cancel,
-    // we still listen to the next stream when the cancel is done.
-    // Then we immediately pause it again here.
-    if (sink.isPaused) {
+    // If input pauses while the previous inner is cancelling, pause the
+    // replacement subscription too.
+    if (_shouldPauseInner) {
       _mapperSubscription?.pause();
     }
   }
@@ -91,10 +91,16 @@ class _SwitchMapStreamSink<S, T> extends ForwardingSink<S, T> {
   void onListen() {}
 
   @override
-  void onPause() => _mapperSubscription?.pause();
+  void pauseInputs() {
+    _shouldPauseInner = true;
+    _mapperSubscription?.pause();
+  }
 
   @override
-  void onResume() => _mapperSubscription?.resume();
+  void resumeInputs() {
+    _shouldPauseInner = false;
+    _mapperSubscription?.resume();
+  }
 }
 
 /// Converts each emitted item into a new Stream using the given mapper

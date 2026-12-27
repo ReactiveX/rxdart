@@ -68,10 +68,10 @@ class _FlatMapStreamSink<S, T> extends ForwardingSink<S, T> {
   void onListen() {}
 
   @override
-  void onPause() => _subscriptions.pauseAll();
+  void pauseInputs() => _subscriptions.pauseAll();
 
   @override
-  void onResume() => _subscriptions.resumeAll();
+  void resumeInputs() => _subscriptions.resumeAll();
 }
 
 /// Converts each emitted item into a new Stream using the given mapper function,

@@ -54,10 +54,10 @@ class _ExhaustMapStreamSink<S, T> extends ForwardingSink<S, T> {
   void onListen() {}
 
   @override
-  void onPause() => _mapperSubscription?.pause();
+  void pauseInputs() => _mapperSubscription?.pause();
 
   @override
-  void onResume() => _mapperSubscription?.resume();
+  void resumeInputs() => _mapperSubscription?.resume();
 }
 
 /// Converts events from the source stream into a new Stream using a given

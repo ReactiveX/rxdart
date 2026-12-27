@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:rxdart/src/utils/forwarding_sink.dart';
 import 'package:rxdart/src/utils/future.dart';
+import 'package:rxdart/src/utils/subscription.dart';
 
 /// @private
 /// Helper method which forwards the events from an incoming [Stream]
@@ -23,22 +24,31 @@ Stream<R> forwardStream<T, R>(
 Stream<R> _forwardMulti<T, R>(
     Stream<T> stream, ForwardingSink<T, R> Function() sinkFactory) {
   return Stream<R>.multi((controller) {
+    final upstream = UpstreamSubscription();
     final sink = sinkFactory();
-    sink.setSink(_MultiControllerSink(controller));
+    sink.setSink(_MultiControllerSink(controller), upstream);
 
-    StreamSubscription<T>? subscription;
     var cancelled = false;
 
+    // Broadcast listeners buffer the computed output while paused. Keep
+    // the source and the sink's inputs running in their original order.
+    controller.onPause = sink.onPause;
+    controller.onResume = sink.onResume;
+    controller.onCancel = () {
+      cancelled = true;
+      return waitTwoFutures(upstream.cancel(), sink.onCancel());
+    };
+
     void listenToUpstream([void _]) {
-      if (cancelled) {
+      if (cancelled || controller.isClosed) {
         return;
       }
-      subscription = stream.listen(
+      final subscription = stream.listen(
         sink.onData,
         onError: sink.onError,
         onDone: sink.onDone,
       );
-      sink.setSubscription(subscription);
+      upstream.attach(subscription);
     }
 
     final futureOrVoid = sink.onListen();
@@ -52,22 +62,6 @@ Stream<R> _forwardMulti<T, R>(
     } else {
       listenToUpstream();
     }
-
-    // Each listener gets its own sink, so forward this listener's
-    // pause/resume to it. Without this, a sink that pauses its inner
-    // subscription while `sink.isPaused` (e.g. switchMap) would never
-    // resume it on the broadcast path.
-    controller.onPause = sink.onPause;
-    controller.onResume = sink.onResume;
-    controller.onCancel = () {
-      cancelled = true;
-
-      final future = subscription?.cancel();
-      subscription = null;
-      sink.setSubscription(null);
-
-      return waitTwoFutures(future, sink.onCancel());
-    };
   }, isBroadcast: true);
 }
 
@@ -79,35 +73,37 @@ Stream<R> _forward<T, R>(
       ? StreamController<R>.broadcast(sync: true)
       : StreamController<R>(sync: true);
 
-  StreamSubscription<T>? subscription;
   var cancelled = false;
+  final upstream = UpstreamSubscription();
   late final sink = sinkFactory();
 
   controller.onListen = () {
     void listenToUpstream([void _]) {
-      if (cancelled) {
+      if (cancelled || controller.isClosed) {
         return;
       }
-      subscription = stream.listen(
+      final subscription = stream.listen(
         sink.onData,
         onError: sink.onError,
         onDone: sink.onDone,
       );
-      sink.setSubscription(subscription);
+      upstream.attach(subscription);
 
       if (!stream.isBroadcast) {
         controller.onPause = () {
-          subscription!.pause();
+          upstream.pause();
+          sink.pauseInputs();
           sink.onPause();
         };
         controller.onResume = () {
-          subscription!.resume();
+          upstream.resume();
+          sink.resumeInputs();
           sink.onResume();
         };
       }
     }
 
-    sink.setSink(_EnhancedEventSink(controller));
+    sink.setSink(controller.sink, upstream);
     final futureOrVoid = sink.onListen();
     if (futureOrVoid is Future<void>) {
       futureOrVoid.then(listenToUpstream).onError<Object>((e, s) {
@@ -122,17 +118,12 @@ Stream<R> _forward<T, R>(
   };
   controller.onCancel = () {
     cancelled = true;
-
-    final future = subscription?.cancel();
-    subscription = null;
-    sink.setSubscription(null);
-
-    return waitTwoFutures(future, sink.onCancel());
+    return waitTwoFutures(upstream.cancel(), sink.onCancel());
   };
   return controller.stream;
 }
 
-class _MultiControllerSink<T> implements EventSink<T>, EnhancedEventSink<T> {
+class _MultiControllerSink<T> implements EventSink<T> {
   final MultiStreamController<T> controller;
 
   _MultiControllerSink(this.controller);
@@ -146,26 +137,4 @@ class _MultiControllerSink<T> implements EventSink<T>, EnhancedEventSink<T> {
 
   @override
   void close() => controller.closeSync();
-
-  @override
-  bool get isPaused => controller.isPaused;
-}
-
-class _EnhancedEventSink<T> implements EnhancedEventSink<T> {
-  final StreamController<T> _controller;
-
-  _EnhancedEventSink(this._controller);
-
-  @override
-  void add(T event) => _controller.add(event);
-
-  @override
-  void addError(Object error, [StackTrace? stackTrace]) =>
-      _controller.addError(error, stackTrace);
-
-  @override
-  void close() => _controller.close();
-
-  @override
-  bool get isPaused => _controller.isPaused;
 }

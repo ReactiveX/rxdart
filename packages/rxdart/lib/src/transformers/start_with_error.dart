@@ -25,12 +25,6 @@ class _StartWithErrorStreamSink<S> extends ForwardingSink<S, S> {
   void onListen() {
     sink.addError(_e, _st);
   }
-
-  @override
-  void onPause() {}
-
-  @override
-  void onResume() {}
 }
 
 /// Prepends an error to the source [Stream].

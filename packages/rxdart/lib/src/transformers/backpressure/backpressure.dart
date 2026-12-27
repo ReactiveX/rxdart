@@ -103,10 +103,10 @@ class _BackpressureStreamSink<S, T> extends ForwardingSink<S, T> {
   void onListen() {}
 
   @override
-  void onPause() => _windowSubscription?.pause();
+  void pauseInputs() => _windowSubscription?.pause();
 
   @override
-  void onResume() => _windowSubscription?.resume();
+  void resumeInputs() => _windowSubscription?.resume();
 
   void maybeCreateWindow(S event, EventSink<T> sink) {
     switch (_strategy) {

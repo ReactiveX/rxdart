@@ -93,6 +93,36 @@ void main() {
     subscription.resume();
   });
 
+  test('Rx.delay buffers delayed broadcast output for a paused listener',
+      () async {
+    final source = StreamController<int>.broadcast(sync: true);
+    final output = source.stream.delay(Duration.zero);
+    final receivedA = <int>[], receivedB = <int>[];
+    var doneA = false, doneB = false;
+    final a = output.listen(receivedA.add, onDone: () => doneA = true);
+    final b = output.listen(receivedB.add, onDone: () => doneB = true);
+    addTearDown(a.cancel);
+    addTearDown(b.cancel);
+
+    source.add(1);
+    a.pause();
+    source.add(2);
+    final sourceDone = source.close();
+    await pumpEventQueue();
+
+    expect(receivedB, [1, 2]);
+    expect(doneB, isTrue);
+    expect(receivedA, isEmpty);
+    expect(doneA, isFalse);
+
+    a.resume();
+    await pumpEventQueue();
+
+    expect(receivedA, [1, 2]);
+    expect(doneA, isTrue);
+    await sourceDone;
+  });
+
   test(
     'Rx.delay.cancel.emits.nothing',
     () async {

@@ -71,10 +71,10 @@ class _WithLatestFromStreamSink<S, T, R> extends ForwardingSink<S, R> {
   }
 
   @override
-  void onPause() => _subscriptions.pauseAll();
+  void pauseInputs() => _subscriptions.pauseAll();
 
   @override
-  void onResume() => _subscriptions.resumeAll();
+  void resumeInputs() => _subscriptions.resumeAll();
 }
 
 /// A StreamTransformer that emits when the source stream emits, combining

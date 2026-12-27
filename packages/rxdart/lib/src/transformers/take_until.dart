@@ -2,38 +2,68 @@ import 'dart:async';
 
 import 'package:rxdart/src/utils/forwarding_sink.dart';
 import 'package:rxdart/src/utils/forwarding_stream.dart';
+import 'package:rxdart/src/utils/future.dart';
 
 class _TakeUntilStreamSink<S, T> extends ForwardingSink<S, S> {
   final Stream<T> _otherStream;
   StreamSubscription<T>? _otherSubscription;
+  Future<void>? _cleanup;
+  bool _stopped = false;
 
   _TakeUntilStreamSink(this._otherStream);
 
   @override
-  void onData(S data) => sink.add(data);
-
-  @override
-  void onError(Object e, StackTrace st) => sink.addError(e, st);
-
-  @override
-  void onDone() {
-    _otherSubscription?.cancel();
-    sink.close();
+  void onData(S data) {
+    if (!_stopped) sink.add(data);
   }
 
   @override
-  FutureOr<void> onCancel() => _otherSubscription?.cancel();
+  void onError(Object e, StackTrace st) {
+    if (!_stopped) sink.addError(e, st);
+  }
 
   @override
-  void onListen() => _otherSubscription = _otherStream
-      .take(1)
-      .listen(null, onError: sink.addError, onDone: sink.close);
+  void onDone() => _stop();
+
+  void _stop() {
+    if (_stopped) return;
+    _stopped = true;
+
+    // Apply the cutoff now. A notifier can fire while stream.listen is still
+    // returning, so start cleanup once both subscriptions can be accessed.
+    final cleanup = _cleanup = Future<void>.microtask(
+      () => waitTwoFutures(upstream.cancel(), _cancelOther()),
+    );
+    // Observe cleanup errors here even when downstream has buffered done.
+    // onCancel still returns the original future to the downstream listener.
+    cleanup.then<void>((_) {}, onError: (Object _, StackTrace __) {});
+    sink.close();
+  }
+
+  Future<void>? _cancelOther() {
+    final subscription = _otherSubscription;
+    _otherSubscription = null;
+    return subscription?.cancel();
+  }
 
   @override
-  void onPause() => _otherSubscription?.pause();
+  Future<void>? onCancel() {
+    _stopped = true;
+    return _cleanup ?? _cancelOther();
+  }
 
   @override
-  void onResume() => _otherSubscription?.resume();
+  void onListen() => _otherSubscription = _otherStream.listen(
+        (_) => _stop(),
+        onError: onError,
+        onDone: _stop,
+      );
+
+  @override
+  void pauseInputs() => _otherSubscription?.pause();
+
+  @override
+  void resumeInputs() => _otherSubscription?.resume();
 }
 
 /// Returns the values from the source stream sequence until the other
