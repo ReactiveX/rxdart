@@ -53,6 +53,12 @@ Stream<R> _forwardMulti<T, R>(
       listenToUpstream();
     }
 
+    // Each listener gets its own sink, so forward this listener's
+    // pause/resume to it. Without this, a sink that pauses its inner
+    // subscription while `sink.isPaused` (e.g. switchMap) would never
+    // resume it on the broadcast path.
+    controller.onPause = sink.onPause;
+    controller.onResume = sink.onResume;
     controller.onCancel = () {
       cancelled = true;
 
