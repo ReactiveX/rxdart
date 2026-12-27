@@ -171,6 +171,45 @@ void main() {
     );
   });
 
+  test('Rx.withLatestFrom combines broadcast inputs in order during pause',
+      () async {
+    final source = StreamController<int>.broadcast(sync: true);
+    final latest = StreamController<int>.broadcast(sync: true);
+    final output = source.stream.withLatestFrom<int, Pair>(
+      latest.stream,
+      (value, latestValue) => Pair(value, latestValue),
+    );
+    final receivedA = <Pair>[], receivedB = <Pair>[];
+    var doneA = false, doneB = false;
+    final a = output.listen(receivedA.add, onDone: () => doneA = true);
+    final b = output.listen(receivedB.add, onDone: () => doneB = true);
+    addTearDown(a.cancel);
+    addTearDown(b.cancel);
+
+    a.pause();
+    source.add(1); // There is no latest value yet.
+    latest.add(10);
+    source.add(2);
+    source.add(3); // This event must still see 10.
+    latest.add(20);
+    source.add(4);
+    final sourceDone = source.close();
+    await pumpEventQueue();
+
+    const expected = [Pair(2, 10), Pair(3, 10), Pair(4, 20)];
+    expect(receivedB, expected);
+    expect(doneB, isTrue);
+    expect(receivedA, isEmpty);
+    expect(doneA, isFalse);
+
+    a.resume();
+    await pumpEventQueue();
+    expect(receivedA, expected);
+    expect(doneA, isTrue);
+    await sourceDone;
+    await latest.close();
+  });
+
   test('Rx.withLatestFrom.otherNotEmit', () async {
     final stream = Rx.timer(
       1,

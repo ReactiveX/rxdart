@@ -33,12 +33,6 @@ class _SkipLastStreamSink<T> extends ForwardingSink<T, T> {
 
   @override
   void onListen() {}
-
-  @override
-  void onPause() {}
-
-  @override
-  void onResume() {}
 }
 
 /// Skip the last [count] items emitted by the source [Stream]

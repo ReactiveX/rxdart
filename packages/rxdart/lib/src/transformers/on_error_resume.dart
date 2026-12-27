@@ -51,10 +51,10 @@ class _OnErrorResumeStreamSink<S> extends ForwardingSink<S, S> {
   void onListen() {}
 
   @override
-  void onPause() => _recoverySubscriptions.pauseAll();
+  void pauseInputs() => _recoverySubscriptions.pauseAll();
 
   @override
-  void onResume() => _recoverySubscriptions.resumeAll();
+  void resumeInputs() => _recoverySubscriptions.resumeAll();
 }
 
 /// Intercepts error events and switches to a recovery stream created by the

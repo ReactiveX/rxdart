@@ -1,12 +1,7 @@
 import 'dart:async';
 
 import 'package:rxdart/src/utils/error_and_stacktrace.dart';
-
-/// A enhanced [EventSink] that allows to check if the sink is paused.
-abstract class EnhancedEventSink<T> implements EventSink<T> {
-  /// Whether the subscription would need to buffer events.
-  bool get isPaused;
-}
+import 'package:rxdart/src/utils/subscription.dart';
 
 /// A [Sink] that supports event hooks.
 ///
@@ -17,37 +12,25 @@ abstract class EnhancedEventSink<T> implements EventSink<T> {
 /// [Stream]s. See, for example, [Stream.eventTransformed] which uses
 /// `EventSink`s to transform events.
 abstract class ForwardingSink<T, R> {
-  EnhancedEventSink<R>? _sink;
-  StreamSubscription<T>? _subscription;
+  EventSink<R>? _sink;
+  late UpstreamSubscription _upstream;
 
   /// The output sink.
   /// @nonVirtual
   /// @internal
-  EnhancedEventSink<R> get sink =>
+  EventSink<R> get sink =>
       _sink ?? (throw StateError('Must call setSink(sink) before accessing!'));
 
-  /// Set the output sink.
+  /// Access to the source subscription for operators that need to control it.
+  UpstreamSubscription get upstream => _upstream;
+
+  /// Connect the operator to the output and to the source subscription.
   /// @nonVirtual
   /// @internal
-  void setSink(EnhancedEventSink<R> sink) => _sink = sink;
-
-  /// Set the upstream subscription
-  /// @nonVirtual
-  /// @internal
-  void setSubscription(StreamSubscription<T>? subscription) =>
-      _subscription = subscription;
-
-  /// --------------------------------------------------------------------------
-
-  /// Pause the upstream subscription.
-  /// @nonVirtual
-  void pauseSubscription() => _subscription?.pause();
-
-  /// Resume the upstream subscription.
-  /// @nonVirtual
-  void resumeSubscription() => _subscription?.resume();
-
-  /// --------------------------------------------------------------------------
+  void setSink(EventSink<R> sink, UpstreamSubscription upstream) {
+    _sink = sink;
+    _upstream = upstream;
+  }
 
   /// Handle data event
   void onData(T data);
@@ -62,11 +45,17 @@ abstract class ForwardingSink<T, R> {
   /// Returns a [Future] to delay listening to source [Stream].
   FutureOr<void> onListen();
 
-  /// Fires when a subscriber pauses.
-  void onPause();
+  /// Notification that the downstream subscription has paused.
+  void onPause() {}
 
-  /// Fires when a subscriber resumes after a pause.
-  void onResume();
+  /// Notification that the downstream subscription can receive input again.
+  void onResume() {}
+
+  /// Pause the sink's inputs when the forwarding policy propagates pauses.
+  void pauseInputs() {}
+
+  /// Resume the sink's inputs when the forwarding policy propagates pauses.
+  void resumeInputs() {}
 
   /// Fires when a subscriber cancels.
   FutureOr<void> onCancel();

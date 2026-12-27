@@ -340,6 +340,48 @@ void main() {
   );
 
   group('Rx.switchMap with a broadcast source paused across a switch', () {
+    test('keeps both inners active for a paused listener across a switch',
+        () async {
+      final source = StreamController<int>.broadcast(sync: true);
+      final first = StreamController<int>.broadcast(sync: true);
+      final second = StreamController<int>.broadcast(sync: true);
+      final output = source.stream
+          .switchMap((value) => value == 1 ? first.stream : second.stream);
+      final receivedA = <int>[], receivedB = <int>[];
+      var doneA = false, doneB = false;
+      final a = output.listen(receivedA.add, onDone: () => doneA = true);
+      final b = output.listen(receivedB.add, onDone: () => doneB = true);
+      addTearDown(a.cancel);
+      addTearDown(b.cancel);
+
+      source.add(1);
+      first.add(10);
+      a.pause();
+      first.add(11);
+      source.add(2);
+      await pumpEventQueue();
+      expect(first.hasListener, isFalse);
+
+      first.add(12);
+      second.add(20);
+      final sourceDone = source.close();
+      final innerDone = second.close();
+      await pumpEventQueue();
+
+      expect(receivedB, [10, 11, 20]);
+      expect(doneB, isTrue);
+      expect(receivedA, [10]);
+      expect(doneA, isFalse);
+
+      a.resume();
+      await pumpEventQueue();
+      expect(receivedA, [10, 11, 20]);
+      expect(doneA, isTrue);
+      await sourceDone;
+      await innerDone;
+      await first.close();
+    });
+
     Future<List<String>> pauseAcrossSwitch(
       Stream<int> source,
       void Function(int) add,

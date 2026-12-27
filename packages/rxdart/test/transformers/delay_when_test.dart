@@ -228,6 +228,71 @@ void main() {
     subscription.resume();
   });
 
+  test('Rx.delayWhen opens the broadcast listen gate during downstream pause',
+      () async {
+    final source = StreamController<int>.broadcast(sync: true);
+    final gate = StreamController<void>.broadcast(sync: true);
+    final output = source.stream.delayWhen(
+      (_) => Stream<void>.value(null),
+      listenDelay: gate.stream,
+    );
+    final receivedA = <int>[], receivedB = <int>[];
+    var doneA = false, doneB = false;
+    final a = output.listen(receivedA.add, onDone: () => doneA = true);
+    final b = output.listen(receivedB.add, onDone: () => doneB = true);
+    addTearDown(a.cancel);
+    addTearDown(b.cancel);
+
+    a.pause();
+    expect(source.hasListener, isFalse);
+    gate.add(null);
+    await pumpEventQueue();
+    source.add(1);
+    final sourceDone = source.close();
+    await pumpEventQueue();
+
+    expect(receivedB, [1]);
+    expect(doneB, isTrue);
+    expect(receivedA, isEmpty);
+    expect(doneA, isFalse);
+
+    a.resume();
+    await pumpEventQueue();
+    expect(receivedA, [1]);
+    expect(doneA, isTrue);
+    await sourceDone;
+    await gate.close();
+  });
+
+  test('Rx.delayWhen skips source attachment when cancelled at the listen gate',
+      () async {
+    final sources = <MultiStreamController<int>>[];
+    final source = Stream<int>.multi(sources.add, isBroadcast: true);
+    final gate = StreamController<void>.broadcast(sync: true);
+    final output = source.delayWhen(
+      (_) => Stream<void>.value(null),
+      listenDelay: gate.stream,
+    );
+    final receivedA = <int>[], receivedB = <int>[];
+    final a = output.listen(receivedA.add);
+    final b = output.listen(receivedB.add);
+    addTearDown(a.cancel);
+    addTearDown(b.cancel);
+
+    a.pause();
+    await a.cancel();
+    gate.add(null);
+    await pumpEventQueue();
+
+    expect(sources, hasLength(1));
+    sources.single.addSync(1);
+    sources.single.closeSync();
+    await pumpEventQueue();
+    expect(receivedA, isEmpty);
+    expect(receivedB, [1]);
+    await gate.close();
+  });
+
   test(
     'Rx.delayWhen.cancel.emits.nothing',
     () {

@@ -47,10 +47,10 @@ class _DelayStreamSink<S> extends ForwardingSink<S, S> {
   void onListen() {}
 
   @override
-  void onPause() => _subscriptions.pauseAll();
+  void pauseInputs() => _subscriptions.pauseAll();
 
   @override
-  void onResume() => _subscriptions.resumeAll();
+  void resumeInputs() => _subscriptions.resumeAll();
 }
 
 /// The Delay operator modifies its source Stream by pausing for

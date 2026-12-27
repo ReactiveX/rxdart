@@ -82,10 +82,10 @@ class _GroupByStreamSink<T, K> extends ForwardingSink<T, GroupedStream<T, K>> {
   FutureOr<void> onListen() {}
 
   @override
-  void onPause() => subscriptions?.values.pauseAll();
+  void pauseInputs() => subscriptions?.values.pauseAll();
 
   @override
-  void onResume() => subscriptions?.values.resumeAll();
+  void resumeInputs() => subscriptions?.values.resumeAll();
 }
 
 /// The GroupBy operator divides a [Stream] that emits items into

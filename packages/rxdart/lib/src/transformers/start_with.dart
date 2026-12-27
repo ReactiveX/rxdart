@@ -24,12 +24,6 @@ class _StartWithStreamSink<S> extends ForwardingSink<S, S> {
   void onListen() {
     sink.add(_startValue);
   }
-
-  @override
-  void onPause() {}
-
-  @override
-  void onResume() {}
 }
 
 /// Prepends a value to the source [Stream].

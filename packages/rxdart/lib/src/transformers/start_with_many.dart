@@ -24,12 +24,6 @@ class _StartWithManyStreamSink<S> extends ForwardingSink<S, S> {
   void onListen() {
     _startValues.forEach(sink.add);
   }
-
-  @override
-  void onPause() {}
-
-  @override
-  void onResume() {}
 }
 
 /// Prepends a sequence of values to the source [Stream].

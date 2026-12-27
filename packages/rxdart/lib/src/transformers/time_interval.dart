@@ -33,12 +33,6 @@ class _TimeIntervalStreamSink<S> extends ForwardingSink<S, TimeInterval<S>> {
 
   @override
   void onListen() => _stopwatch.start();
-
-  @override
-  void onPause() {}
-
-  @override
-  void onResume() {}
 }
 
 /// Records the time interval between consecutive values in an stream

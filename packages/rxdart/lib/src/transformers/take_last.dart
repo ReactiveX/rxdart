@@ -38,12 +38,6 @@ class _TakeLastStreamSink<T> extends ForwardingSink<T, T> {
 
   @override
   void onListen() {}
-
-  @override
-  void onPause() {}
-
-  @override
-  void onResume() {}
 }
 
 /// Emits only the final [count] values emitted by the source [Stream].
